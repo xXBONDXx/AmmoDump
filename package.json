@@ -1,0 +1,81 @@
+{
+  "name": "ammodump",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline-first inventory management desktop app",
+  "main": "dist/desktop/main.js",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k \"npm:dev:ui\" \"npm:dev:server\" \"npm:dev:desktop\"",
+    "dev:ui": "vite --config apps/ui/vite.config.ts",
+    "dev:server": "tsx watch server/src/index.ts",
+    "dev:desktop": "wait-on tcp:5173 tcp:3001 && cross-env UI_URL=http://localhost:5173 API_URL=http://localhost:3001 electron --require ts-node/register apps/desktop/src/main.ts",
+    "build": "npm run build:ui && npm run build:server && npm run build:desktop",
+    "build:ui": "vite build --config apps/ui/vite.config.ts",
+    "build:server": "tsc -p server/tsconfig.json",
+    "build:desktop": "tsc -p apps/desktop/tsconfig.json",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev --name init",
+    "prisma:seed": "tsx prisma/seed.ts",
+    "test": "vitest run",
+    "lint": "eslint . --ext .ts,.tsx",
+    "format": "prettier --write .",
+    "package": "npm run build && electron-builder"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.3.1",
+    "@radix-ui/react-dialog": "^1.1.6",
+    "@tanstack/react-query": "^5.66.8",
+    "axios": "^1.7.9",
+    "cors": "^2.8.5",
+    "electron": "^34.0.2",
+    "express": "^4.21.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.1.5",
+    "zod": "^3.24.1",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.13.4",
+    "@types/react": "^19.0.8",
+    "@types/react-dom": "^19.0.3",
+    "@vitejs/plugin-react": "^4.4.1",
+    "concurrently": "^9.1.2",
+    "cross-env": "^7.0.3",
+    "electron-builder": "^25.1.8",
+    "eslint": "^9.20.1",
+    "eslint-config-prettier": "^10.0.1",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "prettier": "^3.5.0",
+    "prisma": "^6.3.1",
+    "tailwindcss": "^3.4.17",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "vitest": "^3.0.5",
+    "wait-on": "^8.0.2",
+    "autoprefixer": "^10.4.20"
+  },
+  "build": {
+    "appId": "com.ammodump.app",
+    "productName": "AmmoDump",
+    "files": [
+      "dist/**/*",
+      "node_modules/**/*",
+      "prisma/**/*"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis"
+    }
+  }
+}

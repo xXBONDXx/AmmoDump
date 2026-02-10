@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { font-family: Inter, system-ui, sans-serif; }
+.btn { @apply bg-blue-600 hover:bg-blue-500 px-3 py-2 rounded text-sm; }
+.input { @apply bg-slate-800 border border-slate-700 rounded px-2 py-1; }
+.card { @apply bg-slate-900 border border-slate-700 rounded p-4; }
