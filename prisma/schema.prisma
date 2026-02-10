@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum ContainerType {
+  AMMO_CAN
+  BOX
+  MAGAZINE
+  LOOSE
+}
+
+enum MagazineRole {
+  ASSIGNED
+  SPARE
+}
+
+enum GearCategory {
+  OPTIC
+  SUPPRESSOR
+  HOLSTER
+  ARMOR
+  MAINTENANCE
+  OTHER
+}
+
+enum GearCondition {
+  NEW
+  GOOD
+  WORN
+  NEEDS_SERVICE
+}
+
+model Caliber {
+  id         String     @id @default(cuid())
+  name       String     @unique
+  ammoTypes  AmmoType[]
+  createdAt  DateTime   @default(now())
+}
+
+model AmmoType {
+  id            String         @id @default(cuid())
+  caliberId     String
+  caliber       Caliber        @relation(fields: [caliberId], references: [id], onDelete: Cascade)
+  name          String
+  manufacturer  String?
+  bulletWeight  Int?
+  notes         String?
+  balances      AmmoBalance[]
+  eventLines    InventoryEventLine[]
+
+  @@unique([caliberId, name])
+}
+
+model Location {
+  id         String      @id @default(cuid())
+  name       String
+  parentId   String?
+  parent     Location?   @relation("LocationHierarchy", fields: [parentId], references: [id])
+  children   Location[]  @relation("LocationHierarchy")
+  containers Container[]
+  firearms   Firearm[]
+  gearItems  GearItem[]
+
+  @@unique([name, parentId])
+}
+
+model Container {
+  id               String              @id @default(cuid())
+  type             ContainerType
+  label            String              @unique
+  locationId       String
+  location         Location            @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  capacity         Int?
+  balances         AmmoBalance[]
+  sourceEventLines InventoryEventLine[] @relation("fromContainer")
+  destEventLines   InventoryEventLine[] @relation("toContainer")
+  firearmLink      FirearmMagazine?
+}
+
+model AmmoBalance {
+  id          String    @id @default(cuid())
+  containerId String
+  ammoTypeId  String
+  quantity    Int       @default(0)
+  container   Container @relation(fields: [containerId], references: [id], onDelete: Cascade)
+  ammoType    AmmoType  @relation(fields: [ammoTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([containerId, ammoTypeId])
+}
+
+model Firearm {
+  id           String           @id @default(cuid())
+  make         String
+  model        String
+  caliber      String
+  serialNumber String?
+  notes        String?
+  locationId   String
+  location     Location         @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  magazines    FirearmMagazine[]
+  preferences  String?
+}
+
+model FirearmMagazine {
+  id          String       @id @default(cuid())
+  firearmId   String
+  containerId String       @unique
+  role        MagazineRole
+  firearm     Firearm      @relation(fields: [firearmId], references: [id], onDelete: Cascade)
+  container   Container    @relation(fields: [containerId], references: [id], onDelete: Cascade)
+
+  @@unique([firearmId, containerId])
+}
+
+model GearItem {
+  id         String         @id @default(cuid())
+  category   GearCategory
+  name       String
+  quantity   Int            @default(0)
+  condition  GearCondition
+  locationId String
+  location   Location       @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  notes      String?
+  assetTag   String?
+  eventLines InventoryEventLine[]
+}
+
+model InventoryEvent {
+  id        String               @id @default(cuid())
+  createdAt DateTime             @default(now())
+  type      String
+  note      String?
+  actor     String?
+  lines     InventoryEventLine[]
+}
+
+model InventoryEventLine {
+  id              String          @id @default(cuid())
+  eventId         String
+  entityType      String
+  ammoTypeId      String?
+  fromContainerId String?
+  toContainerId   String?
+  deltaRounds     Int?
+  gearItemId      String?
+  deltaQty        Int?
+  firearmId       String?
+  locationId      String?
+
+  event         InventoryEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ammoType      AmmoType?      @relation(fields: [ammoTypeId], references: [id])
+  fromContainer Container?     @relation("fromContainer", fields: [fromContainerId], references: [id])
+  toContainer   Container?     @relation("toContainer", fields: [toContainerId], references: [id])
+  gearItem      GearItem?      @relation(fields: [gearItemId], references: [id])
+}
